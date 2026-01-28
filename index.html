@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Show do Milhão</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Righteous&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-blue: #00d9ff;
+            --neon-pink: #ff006e;
+            --neon-yellow: #ffbe0b;
+            --dark-bg: #0a0e27;
+            --card-bg: #1a1f3a;
+            --accent-purple: #7209b7;
+        }
+
+        body {
+            font-family: 'Barlow', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #2d1b4e 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 217, 255, 0.03) 0px,
+                    transparent 1px,
+                    transparent 2px,
+                    rgba(0, 217, 255, 0.03) 3px
+                );
+            pointer-events: none;
+            animation: scanlines 8s linear infinite;
+        }
+
+        @keyframes scanlines {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(10px); }
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .title {
+            font-family: 'Righteous', cursive;
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink), var(--neon-yellow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px rgba(0, 217, 255, 0.3);
+            animation: glow 2s ease-in-out infinite alternate;
+            letter-spacing: 2px;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 10px var(--neon-blue)); }
+            to { filter: drop-shadow(0 0 30px var(--neon-pink)); }
+        }
+
+        .subtitle {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-yellow);
+            letter-spacing: 3px;
+            margin-top: 10px;
+        }
+
+        .upload-section {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            border: 2px solid rgba(0, 217, 255, 0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(0, 217, 255, 0.05) 50%,
+                transparent 70%
+            );
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .upload-area {
+            position: relative;
+            z-index: 1;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--accent-purple));
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.4);
+            border-color: var(--neon-yellow);
+        }
+
+        .download-btn {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, var(--neon-pink), var(--accent-purple));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            margin-left: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 0, 110, 0.4);
+        }
+
+        .status-message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .status-success {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .status-error {
+            background: rgba(255, 0, 110, 0.1);
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+        }
+
+        .game-area {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 40px;
+            border: 2px solid rgba(255, 190, 11, 0.2);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            border: 2px solid rgba(0, 217, 255, 0.2);
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-label {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-blue);
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-family: 'Righteous', cursive;
+            font-size: 2rem;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px rgba(255, 190, 11, 0.5);
+        }
+
+        .question-card {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.05), rgba(114, 9, 183, 0.05));
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            animation: questionAppear 0.5s ease;
+        }
+
+        @keyframes questionAppear {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .question-number {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon-blue);
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.6;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(26, 31, 58, 0.8), rgba(45, 27, 78, 0.8));
+            border: 2px solid rgba(0, 217, 255, 0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 217, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .option-btn:hover::before {
+            left: 100%;
+        }
+
+        .option-btn:hover {
+            transform: translateX(5px);
+            border-color: var(--neon-yellow);
+            box-shadow: 0 5px 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .option-btn.correct {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 255, 136, 0.4));
+            border-color: #00ff88;
+            animation: correctPulse 0.5s ease;
+        }
+
+        .option-btn.incorrect {
+            background: linear-gradient(135deg, rgba(255, 0, 110, 0.2), rgba(255, 0, 110, 0.4));
+            border-color: var(--neon-pink);
+            animation: incorrectShake 0.5s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .start-btn, .next-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--neon-yellow), #ff9500);
+            color: #0a0e27;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(255, 190, 11, 0.3);
+        }
+
+        .start-btn:hover, .next-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 190, 11, 0.5);
+        }
+
+        .game-over {
+            text-align: center;
+            animation: gameOverAppear 0.8s ease;
+        }
+
+        @keyframes gameOverAppear {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .final-score {
+            font-family: 'Righteous', cursive;
+            font-size: 4rem;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 20px 0;
+        }
+
+        .game-over-text {
+            font-size: 1.5rem;
+            color: var(--neon-yellow);
+            margin-bottom: 30px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 3rem;
+            }
+
+            .upload-section, .game-area {
+                padding: 20px;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .score-board {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Funções de gerenciamento de localStorage
+        const STORAGE_KEY = 'show_milhao_questions';
+
+        const saveQuestionsToStorage = (questions) => {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(questions));
+                return true;
+            } catch (e) {
+                console.error('Erro ao salvar no localStorage:', e);
+                return false;
+            }
+        };
+
+        const loadQuestionsFromStorage = () => {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                return stored ? JSON.parse(stored) : [];
+            } catch (e) {
+                console.error('Erro ao carregar do localStorage:', e);
+                return [];
+            }
+        };
+
+        const clearQuestionsFromStorage = () => {
+            localStorage.removeItem(STORAGE_KEY);
+        };
+
+        // Função para embaralhar array
+        const shuffleArray = (array) => {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        };
+
+        // Função para fazer download do template CSV
+        const downloadTemplate = () => {
+            const template = `pergunta,a,b,c,d,correta
+Qual é a capital do Brasil?,Rio de Janeiro,São Paulo,Brasília,Salvador,c
+Quanto é 2 + 2?,3,4,5,6,b
+Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
+            
+            const blob = new Blob([template], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'template_perguntas.csv';
+            link.click();
+        };
+
+        // Função para processar o CSV
+        const parseCSV = (text) => {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return { success: false, error: 'CSV vazio ou inválido' };
+
+            const questions = [];
+            
+            // Pular a primeira linha (cabeçalho)
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                // Parser simples de CSV (lida com vírgulas dentro de aspas)
+                const parts = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let char of line) {
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        parts.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                parts.push(current.trim());
+
+                if (parts.length !== 6) {
+                    return { success: false, error: `Linha ${i + 1} tem formato inválido. Esperado 6 colunas.` };
+                }
+
+                const [pergunta, a, b, c, d, correta] = parts;
+                
+                if (!pergunta || !a || !b || !c || !d || !correta) {
+                    return { success: false, error: `Linha ${i + 1} tem campos vazios` };
+                }
+
+                const correctLower = correta.toLowerCase().trim();
+                if (!['a', 'b', 'c', 'd'].includes(correctLower)) {
+                    return { success: false, error: `Linha ${i + 1} tem resposta correta inválida: ${correta}` };
+                }
+
+                questions.push({
+                    question: pergunta,
+                    options: {
+                        a: a,
+                        b: b,
+                        c: c,
+                        d: d
+                    },
+                    correct: correctLower
+                });
+            }
+
+            if (questions.length === 0) {
+                return { success: false, error: 'Nenhuma pergunta válida encontrada' };
+            }
+
+            return { success: true, questions };
+        };
+
+        function App() {
+            const [questions, setQuestions] = useState([]);
+            const [currentQuestions, setCurrentQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [gameStarted, setGameStarted] = useState(false);
+            const [gameOver, setGameOver] = useState(false);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [showResult, setShowResult] = useState(false);
+            const [message, setMessage] = useState(null);
+
+            // Carregar perguntas do localStorage ao iniciar
+            useEffect(() => {
+                const stored = loadQuestionsFromStorage();
+                if (stored.length > 0) {
+                    setQuestions(stored);
+                    setMessage({ type: 'success', text: `${stored.length} perguntas carregadas do banco de dados` });
+                }
+            }, []);
+
+            const handleFileUpload = (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const text = e.target.result;
+                    const result = parseCSV(text);
+
+                    if (result.success) {
+                        setQuestions(result.questions);
+                        saveQuestionsToStorage(result.questions);
+                        setMessage({ 
+                            type: 'success', 
+                            text: `✓ ${result.questions.length} perguntas carregadas com sucesso!` 
+                        });
+                        setGameStarted(false);
+                        setGameOver(false);
+                    } else {
+                        setMessage({ type: 'error', text: `✗ Erro: ${result.error}` });
+                    }
+                };
+                reader.readAsText(file);
+                event.target.value = '';
+            };
+
+            const startGame = () => {
+                const shuffled = shuffleArray(questions);
+                setCurrentQuestions(shuffled);
+                setCurrentIndex(0);
+                setScore(0);
+                setGameStarted(true);
+                setGameOver(false);
+                setSelectedAnswer(null);
+                setShowResult(false);
+                setMessage(null);
+            };
+
+            const handleAnswer = (answer) => {
+                if (showResult) return;
+
+                setSelectedAnswer(answer);
+                setShowResult(true);
+
+                const currentQuestion = currentQuestions[currentIndex];
+                if (answer === currentQuestion.correct) {
+                    setScore(score + 1);
+                }
+            };
+
+            const nextQuestion = () => {
+                if (currentIndex + 1 < currentQuestions.length) {
+                    setCurrentIndex(currentIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowResult(false);
+                } else {
+                    setGameOver(true);
+                }
+            };
+
+            const resetGame = () => {
+                setGameStarted(false);
+                setGameOver(false);
+                setCurrentIndex(0);
+                setScore(0);
+                setSelectedAnswer(null);
+                setShowResult(false);
+            };
+
+            const currentQuestion = gameStarted && currentQuestions[currentIndex];
+
+            return (
+                <div className="app-container">
+                    <header className="header">
+                        <h1 className="title">SHOW DO MILHÃO</h1>
+                        <p className="subtitle">Teste seus conhecimentos!</p>
+                    </header>
+
+                    <div className="upload-section">
+                        <div className="upload-area">
+                            <h2 style={{ marginBottom: '20px', fontSize: '1.5rem', color: 'var(--neon-blue)' }}>
+                                Gerenciar Perguntas
+                            </h2>
+                            
+                            <div className="file-input-wrapper">
+                                <input
+                                    type="file"
+                                    accept=".csv"
+                                    onChange={handleFileUpload}
+                                    className="file-input"
+                                    id="csv-upload"
+                                />
+                                <label htmlFor="csv-upload" className="file-label">
+                                    📁 Carregar CSV
+                                </label>
+                                <button onClick={downloadTemplate} className="download-btn">
+                                    ⬇ Baixar Template
+                                </button>
+                            </div>
+
+                            {message && (
+                                <div className={`status-message ${message.type === 'success' ? 'status-success' : 'status-error'}`}>
+                                    {message.text}
+                                </div>
+                            )}
+
+                            {questions.length > 0 && (
+                                <p style={{ marginTop: '15px', color: 'rgba(255,255,255,0.7)' }}>
+                                    💾 Banco de dados: {questions.length} pergunta{questions.length !== 1 ? 's' : ''}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    {questions.length === 0 ? (
+                        <div className="game-area">
+                            <div className="empty-state">
+                                <div className="empty-state-icon">📝</div>
+                                <h3 style={{ fontSize: '1.5rem', marginBottom: '10px' }}>
+                                    Nenhuma pergunta carregada
+                                </h3>
+                                <p>Faça upload de um arquivo CSV com suas perguntas para começar!</p>
+                            </div>
+                        </div>
+                    ) : !gameStarted ? (
+                        <div className="game-area">
+                            <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                                <h2 style={{ fontSize: '2rem', marginBottom: '20px', color: 'var(--neon-yellow)' }}>
+                                    Pronto para começar?
+                                </h2>
+                                <p style={{ fontSize: '1.2rem', marginBottom: '30px', color: 'rgba(255,255,255,0.7)' }}>
+                                    Você tem {questions.length} perguntas esperando por você!
+                                </p>
+                                <button onClick={startGame} className="start-btn">
+                                    🎮 INICIAR JOGO
+                                </button>
+                            </div>
+                        </div>
+                    ) : gameOver ? (
+                        <div className="game-area">
+                            <div className="game-over">
+                                <h2 style={{ fontSize: '2.5rem', color: 'var(--neon-blue)', marginBottom: '20px' }}>
+                                    JOGO FINALIZADO!
+                                </h2>
+                                <div className="final-score">{score}</div>
+                                <p className="game-over-text">
+                                    de {currentQuestions.length} pergunta{currentQuestions.length !== 1 ? 's' : ''}
+                                </p>
+                                <p style={{ fontSize: '1.3rem', marginBottom: '30px', color: 'white' }}>
+                                    Aproveitamento: {Math.round((score / currentQuestions.length) * 100)}%
+                                </p>
+                                <button onClick={resetGame} className="start-btn">
+                                    🔄 JOGAR NOVAMENTE
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="game-area">
+                            <div className="score-board">
+                                <div className="score-item">
+                                    <div className="score-label">Pergunta</div>
+                                    <div className="score-value">{currentIndex + 1}/{currentQuestions.length}</div>
+                                </div>
+                                <div className="score-item">
+                                    <div className="score-label">Pontuação</div>
+                                    <div className="score-value">{score}</div>
+                                </div>
+                                <div className="score-item">
+                                    <div className="score-label">Acertos</div>
+                                    <div className="score-value">{Math.round((score / (currentIndex + 1)) * 100)}%</div>
+                                </div>
+                            </div>
+
+                            {currentQuestion && (
+                                <div className="question-card">
+                                    <div className="question-number">
+                                        PERGUNTA {currentIndex + 1}
+                                    </div>
+                                    <div className="question-text">
+                                        {currentQuestion.question}
+                                    </div>
+
+                                    <div className="options-grid">
+                                        {['a', 'b', 'c', 'd'].map((option) => {
+                                            let className = 'option-btn';
+                                            if (showResult) {
+                                                if (option === currentQuestion.correct) {
+                                                    className += ' correct';
+                                                } else if (option === selectedAnswer) {
+                                                    className += ' incorrect';
+                                                }
+                                            }
+
+                                            return (
+                                                <button
+                                                    key={option}
+                                                    onClick={() => handleAnswer(option)}
+                                                    disabled={showResult}
+                                                    className={className}
+                                                >
+                                                    <strong>{option.toUpperCase()})</strong> {currentQuestion.options[option]}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {showResult && (
+                                        <button onClick={nextQuestion} className="next-btn">
+                                            {currentIndex + 1 < currentQuestions.length ? '➡ PRÓXIMA PERGUNTA' : '🏆 VER RESULTADO'}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
