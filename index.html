@@ -395,6 +395,38 @@
             margin-bottom: 30px;
         }
 
+        .lifelines {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .lifeline-btn {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.15), rgba(114, 9, 183, 0.2));
+            border: 2px dashed rgba(0, 217, 255, 0.4);
+            border-radius: 30px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .lifeline-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--neon-yellow);
+            box-shadow: 0 8px 20px rgba(0, 217, 255, 0.3);
+        }
+
+        .lifeline-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
         .empty-state {
             text-align: center;
             padding: 60px 20px;
@@ -432,6 +464,23 @@
 
     <script type="text/babel">
         const { useState, useEffect } = React;
+        const PRIZE_LADDER = [
+            1000,
+            5000,
+            10000,
+            20000,
+            30000,
+            40000,
+            50000,
+            100000,
+            200000,
+            300000,
+            400000,
+            500000,
+            1000000
+        ];
+
+        const formatMoney = (value) => new Intl.NumberFormat('pt-BR').format(value);
 
         // Funções de gerenciamento de localStorage
         const STORAGE_KEY = 'show_milhao_questions';
@@ -551,12 +600,17 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
             const [questions, setQuestions] = useState([]);
             const [currentQuestions, setCurrentQuestions] = useState([]);
             const [currentIndex, setCurrentIndex] = useState(0);
-            const [score, setScore] = useState(0);
+            const [correctAnswers, setCorrectAnswers] = useState(0);
+            const [earnedPrize, setEarnedPrize] = useState(0);
+            const [lostPrize, setLostPrize] = useState(null);
             const [gameStarted, setGameStarted] = useState(false);
             const [gameOver, setGameOver] = useState(false);
             const [selectedAnswer, setSelectedAnswer] = useState(null);
             const [showResult, setShowResult] = useState(false);
             const [message, setMessage] = useState(null);
+            const [removedOptions, setRemovedOptions] = useState([]);
+            const [eliminationUsed, setEliminationUsed] = useState(false);
+            const [answeredCorrectly, setAnsweredCorrectly] = useState(null);
 
             // Carregar perguntas do localStorage ao iniciar
             useEffect(() => {
@@ -595,14 +649,20 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
 
             const startGame = () => {
                 const shuffled = shuffleArray(questions);
-                setCurrentQuestions(shuffled);
+                const maxQuestions = Math.min(shuffled.length, PRIZE_LADDER.length);
+                setCurrentQuestions(shuffled.slice(0, maxQuestions));
                 setCurrentIndex(0);
-                setScore(0);
+                setCorrectAnswers(0);
+                setEarnedPrize(0);
+                setLostPrize(null);
                 setGameStarted(true);
                 setGameOver(false);
                 setSelectedAnswer(null);
                 setShowResult(false);
                 setMessage(null);
+                setRemovedOptions([]);
+                setEliminationUsed(false);
+                setAnsweredCorrectly(null);
             };
 
             const handleAnswer = (answer) => {
@@ -612,31 +672,81 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                 setShowResult(true);
 
                 const currentQuestion = currentQuestions[currentIndex];
-                if (answer === currentQuestion.correct) {
-                    setScore(score + 1);
+                const isCorrect = answer === currentQuestion.correct;
+                setAnsweredCorrectly(isCorrect);
+
+                if (isCorrect) {
+                    setCorrectAnswers((prev) => prev + 1);
+                    setEarnedPrize(PRIZE_LADDER[currentIndex] || 0);
+                } else {
+                    setLostPrize(PRIZE_LADDER[currentIndex] || 0);
                 }
             };
 
             const nextQuestion = () => {
+                if (answeredCorrectly === false) {
+                    setGameOver(true);
+                    return;
+                }
+
                 if (currentIndex + 1 < currentQuestions.length) {
                     setCurrentIndex(currentIndex + 1);
                     setSelectedAnswer(null);
                     setShowResult(false);
+                    setRemovedOptions([]);
+                    setEliminationUsed(false);
+                    setAnsweredCorrectly(null);
                 } else {
                     setGameOver(true);
                 }
+            };
+
+            const passQuestion = () => {
+                if (showResult) return;
+
+                if (currentIndex + 1 < currentQuestions.length) {
+                    setCurrentIndex(currentIndex + 1);
+                    setSelectedAnswer(null);
+                    setShowResult(false);
+                    setRemovedOptions([]);
+                    setEliminationUsed(false);
+                    setAnsweredCorrectly(null);
+                } else {
+                    setGameOver(true);
+                }
+            };
+
+            const removeOptions = () => {
+                if (showResult || eliminationUsed) return;
+                const currentQuestion = currentQuestions[currentIndex];
+                const incorrectOptions = ['a', 'b', 'c', 'd'].filter(
+                    (option) => option !== currentQuestion.correct
+                );
+                const removalCounts = [1, 2, 3];
+                const removalCount = removalCounts[Math.floor(Math.random() * removalCounts.length)];
+                const optionsToRemove = shuffleArray(incorrectOptions).slice(0, removalCount);
+                setRemovedOptions(optionsToRemove);
+                setEliminationUsed(true);
             };
 
             const resetGame = () => {
                 setGameStarted(false);
                 setGameOver(false);
                 setCurrentIndex(0);
-                setScore(0);
+                setCorrectAnswers(0);
+                setEarnedPrize(0);
+                setLostPrize(null);
                 setSelectedAnswer(null);
                 setShowResult(false);
+                setRemovedOptions([]);
+                setEliminationUsed(false);
+                setAnsweredCorrectly(null);
             };
 
             const currentQuestion = gameStarted && currentQuestions[currentIndex];
+            const currentPrizeValue = currentQuestion ? PRIZE_LADDER[currentIndex] : 0;
+            const formattedCurrentPrize = currentPrizeValue ? `R$ ${formatMoney(currentPrizeValue)}` : 'R$ 0';
+            const formattedEarnedPrize = `R$ ${formatMoney(earnedPrize)}`;
 
             return (
                 <div className="app-container">
@@ -711,12 +821,15 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                                 <h2 style={{ fontSize: '2.5rem', color: 'var(--neon-blue)', marginBottom: '20px' }}>
                                     JOGO FINALIZADO!
                                 </h2>
-                                <div className="final-score">{score}</div>
-                                <p className="game-over-text">
-                                    de {currentQuestions.length} pergunta{currentQuestions.length !== 1 ? 's' : ''}
-                                </p>
+                                <div className="final-score">{formattedEarnedPrize}</div>
+                                <p className="game-over-text">Prêmio conquistado</p>
+                                {lostPrize !== null && (
+                                    <p className="game-over-text">
+                                        VOCÊ PERDEU {formatMoney(lostPrize)} reais.
+                                    </p>
+                                )}
                                 <p style={{ fontSize: '1.3rem', marginBottom: '30px', color: 'white' }}>
-                                    Aproveitamento: {Math.round((score / currentQuestions.length) * 100)}%
+                                    Acertos: {correctAnswers} de {currentQuestions.length}
                                 </p>
                                 <button onClick={resetGame} className="start-btn">
                                     🔄 JOGAR NOVAMENTE
@@ -731,26 +844,45 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                                     <div className="score-value">{currentIndex + 1}/{currentQuestions.length}</div>
                                 </div>
                                 <div className="score-item">
-                                    <div className="score-label">Pontuação</div>
-                                    <div className="score-value">{score}</div>
+                                    <div className="score-label">Valendo</div>
+                                    <div className="score-value">{formattedCurrentPrize}</div>
                                 </div>
                                 <div className="score-item">
-                                    <div className="score-label">Acertos</div>
-                                    <div className="score-value">{Math.round((score / (currentIndex + 1)) * 100)}%</div>
+                                    <div className="score-label">Prêmio</div>
+                                    <div className="score-value">{formattedEarnedPrize}</div>
                                 </div>
                             </div>
 
                             {currentQuestion && (
                                 <div className="question-card">
                                     <div className="question-number">
-                                        PERGUNTA {currentIndex + 1}
+                                        PERGUNTA {currentIndex + 1} • VALENDO {formattedCurrentPrize}
                                     </div>
                                     <div className="question-text">
                                         {currentQuestion.question}
                                     </div>
 
+                                    <div className="lifelines">
+                                        <button
+                                            onClick={passQuestion}
+                                            className="lifeline-btn"
+                                            disabled={showResult}
+                                        >
+                                            ⏭ PULAR PERGUNTA
+                                        </button>
+                                        <button
+                                            onClick={removeOptions}
+                                            className="lifeline-btn"
+                                            disabled={showResult || eliminationUsed}
+                                        >
+                                            ✂ REMOVER 1-3 ALTERNATIVAS
+                                        </button>
+                                    </div>
+
                                     <div className="options-grid">
-                                        {['a', 'b', 'c', 'd'].map((option) => {
+                                        {['a', 'b', 'c', 'd']
+                                            .filter((option) => !removedOptions.includes(option))
+                                            .map((option) => {
                                             let className = 'option-btn';
                                             if (showResult) {
                                                 if (option === currentQuestion.correct) {
@@ -775,7 +907,11 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
 
                                     {showResult && (
                                         <button onClick={nextQuestion} className="next-btn">
-                                            {currentIndex + 1 < currentQuestions.length ? '➡ PRÓXIMA PERGUNTA' : '🏆 VER RESULTADO'}
+                                            {answeredCorrectly === false
+                                                ? '🏁 VER RESULTADO'
+                                                : currentIndex + 1 < currentQuestions.length
+                                                ? '➡ PRÓXIMA PERGUNTA'
+                                                : '🏆 VER RESULTADO'}
                                         </button>
                                     )}
                                 </div>
