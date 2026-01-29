@@ -319,6 +319,12 @@
             box-shadow: 0 5px 20px rgba(0, 217, 255, 0.3);
         }
 
+        .option-btn.pending {
+            border-color: var(--neon-yellow);
+            box-shadow: 0 0 25px rgba(255, 190, 11, 0.55);
+            transform: translateX(5px);
+        }
+
         .option-btn:disabled {
             cursor: not-allowed;
             opacity: 0.6;
@@ -334,6 +340,44 @@
             background: linear-gradient(135deg, rgba(255, 0, 110, 0.2), rgba(255, 0, 110, 0.4));
             border-color: var(--neon-pink);
             animation: incorrectShake 0.5s ease;
+        }
+
+        .confirm-step {
+            margin-top: 25px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 190, 11, 0.5);
+            background: linear-gradient(135deg, rgba(255, 190, 11, 0.15), rgba(255, 0, 110, 0.1));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            animation: slideIn 0.25s ease;
+        }
+
+        .confirm-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--neon-yellow);
+            letter-spacing: 0.5px;
+        }
+
+        .confirm-btn {
+            padding: 10px 26px;
+            border: none;
+            border-radius: 30px;
+            background: linear-gradient(135deg, var(--neon-yellow), var(--neon-pink));
+            color: #1a1f3a;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .confirm-btn:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 190, 11, 0.45);
         }
 
         @keyframes correctPulse {
@@ -463,7 +507,7 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect } = React;
+        const { useState, useEffect, useRef } = React;
         const PRIZE_LADDER = [
             1000,
             5000,
@@ -611,6 +655,21 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
             const [removedOptions, setRemovedOptions] = useState([]);
             const [eliminationUsed, setEliminationUsed] = useState(false);
             const [answeredCorrectly, setAnsweredCorrectly] = useState(null);
+            const [pendingAnswer, setPendingAnswer] = useState(null);
+            const selectSoundRef = useRef(null);
+            const correctSoundRef = useRef(null);
+            const wrongSoundRef = useRef(null);
+
+            const playSound = (soundRef) => {
+                const audio = soundRef.current;
+                if (!audio) return;
+                audio.volume = 0.5;
+                audio.currentTime = 0;
+                const playPromise = audio.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+            };
 
             // Carregar perguntas do localStorage ao iniciar
             useEffect(() => {
@@ -663,17 +722,26 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                 setRemovedOptions([]);
                 setEliminationUsed(false);
                 setAnsweredCorrectly(null);
+                setPendingAnswer(null);
+            };
+
+            const selectAnswer = (answer) => {
+                if (showResult) return;
+                setPendingAnswer(answer);
+                playSound(selectSoundRef);
             };
 
             const handleAnswer = (answer) => {
                 if (showResult) return;
 
                 setSelectedAnswer(answer);
+                setPendingAnswer(null);
                 setShowResult(true);
 
                 const currentQuestion = currentQuestions[currentIndex];
                 const isCorrect = answer === currentQuestion.correct;
                 setAnsweredCorrectly(isCorrect);
+                playSound(isCorrect ? correctSoundRef : wrongSoundRef);
 
                 if (isCorrect) {
                     setCorrectAnswers((prev) => prev + 1);
@@ -696,6 +764,7 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                     setRemovedOptions([]);
                     setEliminationUsed(false);
                     setAnsweredCorrectly(null);
+                    setPendingAnswer(null);
                 } else {
                     setGameOver(true);
                 }
@@ -711,6 +780,7 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                     setRemovedOptions([]);
                     setEliminationUsed(false);
                     setAnsweredCorrectly(null);
+                    setPendingAnswer(null);
                 } else {
                     setGameOver(true);
                 }
@@ -726,6 +796,9 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                 const removalCount = removalCounts[Math.floor(Math.random() * removalCounts.length)];
                 const optionsToRemove = shuffleArray(incorrectOptions).slice(0, removalCount);
                 setRemovedOptions(optionsToRemove);
+                if (optionsToRemove.includes(pendingAnswer)) {
+                    setPendingAnswer(null);
+                }
                 setEliminationUsed(true);
             };
 
@@ -741,6 +814,7 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                 setRemovedOptions([]);
                 setEliminationUsed(false);
                 setAnsweredCorrectly(null);
+                setPendingAnswer(null);
             };
 
             const currentQuestion = gameStarted && currentQuestions[currentIndex];
@@ -750,6 +824,9 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
 
             return (
                 <div className="app-container">
+                    <audio ref={selectSoundRef} src="assets/esta-certo-disso.mp3" preload="auto" />
+                    <audio ref={correctSoundRef} src="assets/certa-resposta.mp3" preload="auto" />
+                    <audio ref={wrongSoundRef} src="assets/errada.mp3" preload="auto" />
                     <header className="header">
                         <h1 className="title">SHOW DO MILHÃO</h1>
                         <p className="subtitle">Teste seus conhecimentos!</p>
@@ -890,12 +967,14 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                                                 } else if (option === selectedAnswer) {
                                                     className += ' incorrect';
                                                 }
+                                            } else if (option === pendingAnswer) {
+                                                className += ' pending';
                                             }
 
                                             return (
                                                 <button
                                                     key={option}
-                                                    onClick={() => handleAnswer(option)}
+                                                    onClick={() => selectAnswer(option)}
                                                     disabled={showResult}
                                                     className={className}
                                                 >
@@ -904,6 +983,18 @@ Qual é o maior planeta do sistema solar?,Terra,Marte,Júpiter,Saturno,c`;
                                             );
                                         })}
                                     </div>
+
+                                    {pendingAnswer && !showResult && (
+                                        <div className="confirm-step">
+                                            <span className="confirm-text">você está certo disso?</span>
+                                            <button
+                                                onClick={() => handleAnswer(pendingAnswer)}
+                                                className="confirm-btn"
+                                            >
+                                                Confirmar
+                                            </button>
+                                        </div>
+                                    )}
 
                                     {showResult && (
                                         <button onClick={nextQuestion} className="next-btn">
